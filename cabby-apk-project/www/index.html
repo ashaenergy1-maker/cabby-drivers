@@ -761,6 +761,8 @@ button.hist-grp{width:100%;font:inherit;text-align:left;cursor:pointer;margin:12
 .dlg-ttl{font-size:16px;font-weight:800;color:var(--navy);margin-bottom:6px;}
 .dlg-msg{margin-bottom:18px;font-size:13px;line-height:1.65;color:#4a5a75;white-space:pre-line;}
 #confirmBox .btn-row{gap:10px;} #confirmBox .btn-row .btn{flex:1;padding:12px 8px;border-radius:15px;font-size:14px;font-weight:800;}
+#alertBox.err .box::before{background:linear-gradient(90deg,#f0707f,#d94456);} #alertBox.err .dlg-ic{background:linear-gradient(135deg,#ffe1e4,#ffc2c9);box-shadow:0 5px 12px rgba(217,68,86,.3);} #alertBox.err .dlg-ttl{color:#c0293b;} #alertBox.err .btn{background:linear-gradient(135deg,#f0707f,#d94456) !important;color:#fff !important;}
+#alertBox.ok .box::before{background:linear-gradient(90deg,#2fd08a,#16a34a);} #alertBox.ok .dlg-ic{background:linear-gradient(135deg,#d9f7e6,#b4eccb);box-shadow:0 5px 12px rgba(22,163,74,.3);} #alertBox.ok .dlg-ttl{color:#15803d;} #alertBox.ok .btn{background:linear-gradient(135deg,#2fd08a,#16a34a) !important;color:#fff !important;}
 #alertBox .btn{width:100%;padding:12px;border-radius:15px;font-size:14px;font-weight:800;}
 @keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 </style>
@@ -831,7 +833,7 @@ button.hist-grp{width:100%;font:inherit;text-align:left;cursor:pointer;margin:12
 .pd-st small{display:block;font-size:11px;color:#6b7c95;font-weight:700;} .pd-st b{font-size:13.5px;color:#0a1f44;line-height:1.35;}
 .pd-nav{display:flex;gap:8px;} .pd-map{flex:1;text-align:center;padding:10px;border-radius:12px;background:#e9fafb;border:1.5px solid #bfeef2;color:#0a6f78;font-weight:800;font-size:12.5px;text-decoration:none;}
 .pd-remark{border:1px solid #e1e9f2;border-radius:16px;padding:10px 12px;background:#fffdf5;} .pd-remark small{display:block;font-size:11px;color:#6b7c95;font-weight:700;} .pd-remark b{font-size:13px;font-weight:700;color:#0a1f44;line-height:1.4;word-break:break-word;white-space:pre-wrap;}
-.pd-pax{display:grid;grid-template-columns:1fr 1fr;border:1px solid #e1e9f2;border-radius:16px;overflow:hidden;} .pd-pax>div{padding:10px 12px;} .pd-pax>div+div{border-left:1px solid #e1e9f2;} .pd-pax small{display:block;font-size:11px;color:#6b7c95;font-weight:700;} .pd-pax b,.pd-pax a{font-size:13.5px;font-weight:800;color:#0a1f44;word-break:break-word;} .pd-pax a{color:#0a6f78;text-decoration:none;} .pd-warn{background:#fff1f0;color:#b3261e;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;}
+.pd-pax{display:grid;grid-template-columns:1fr 1fr;border:1px solid #e1e9f2;border-radius:16px;overflow:hidden;} .pd-pax>div{padding:10px 12px;} .pd-pax>div+div{border-left:1px solid #e1e9f2;} .pd-pax small{display:block;font-size:11px;color:#6b7c95;font-weight:700;} .pd-pax b,.pd-pax a{font-size:13.5px;font-weight:800;color:#0a1f44;word-break:break-word;} .pd-pax a{color:#0a6f78;text-decoration:none;} .pd-bd{grid-auto-rows:max-content;align-content:start;} .pd-pax,.pd-facts,.pd-route{flex:none;min-height:min-content;overflow:visible;} .pd-pax{overflow:hidden;} .pd-facts{overflow:hidden;} .pd-pax b,.pd-pax a,.pd-facts b{display:block;line-height:1.35;min-height:1.35em;} .pd-pax>div,.pd-facts>div{min-height:min-content;} .pd-warn{background:#fff1f0;color:#b3261e;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;}
 .pd-ft{padding:12px 14px 14px;border-top:1px solid #e6edf5;} .pd-ft .btn{width:100%;}
 </style>
 <style id="invoice-style">
@@ -1222,7 +1224,8 @@ function dayStripHtml(days, sel){
   return days.map(d=>{ const k = ymd(d); return `<button class="day-chip${k===sel?' active':''}" data-day="${k}"><span class="m">${TH_M[d.getMonth()]}</span><span class="d">${d.getDate()}</span><span class="w">${k===today?'วันนี้':TH_W[d.getDay()]}</span></button>`; }).join('');
 }
 
-function appAlert(msg){ $('alertMsg').textContent = msg; $('alertBox').style.display='flex'; }
+function appAlert(msg, kind){ const b = $('alertBox'); b.classList.remove('err','ok'); if(kind) b.classList.add(kind); b.querySelector('.dlg-ic').textContent = kind==='err' ? '❌' : kind==='ok' ? '✅' : 'ℹ️'; b.querySelector('.dlg-ttl').textContent = kind==='err' ? 'ไม่สำเร็จ' : kind==='ok' ? 'สำเร็จ' : 'แจ้งเตือน'; $('alertMsg').textContent = msg; b.style.display='flex'; }
+const appErr = m => appAlert(m, 'err'), appOk = m => appAlert(m, 'ok');
 $('alertOkBtn').addEventListener('click', ()=>{ $('alertBox').style.display='none'; });
 
 let confirmResolve = null;
@@ -2882,22 +2885,27 @@ async function syncPoolDone(id){
 async function claimPoolJob(p){
   const me = driverCurrentUser.username, now = bkkNow();
   const isTarget = p.date === now.tomorrow;
-  if(now.phase === 'closed'){ appAlert('หมดเวลากดรับงานจองแล้ว (ปิดรับ 17:00 น.) เจ้าหน้าที่จะจัดหาคนขับให้งานที่เหลือ'); return; }
-  if(!isTarget || now.phase === 'wait') { appAlert('ยังไม่เปิดให้กดรับงานนี้ (เปิดเห็นงานวันพรุ่งนี้ตั้งแต่ 16:00 น.)'); return; }
+  if(now.phase === 'closed'){ appErr('หมดเวลากดรับงานจองแล้ว (ปิดรับ 17:00 น.) เจ้าหน้าที่จะจัดหาคนขับให้งานที่เหลือ'); return; }
+  if(!isTarget || now.phase === 'wait') { appErr('ยังไม่เปิดให้กดรับงานนี้ (เปิดเห็นงานวันพรุ่งนี้ตั้งแต่ 16:00 น.)'); return; }
   if(!(await appConfirm(`ยืนยันรับงานจอง ${p.code||p.id} · ${p.date} ${p.time||''}?`))) return;
   if(poolBusy) return; poolBusy = true;
   let quotaTaken = false;
   try{
-    const detRes = await fetch(`${CABB_BOOKING_URL}/bookings/${encodeURIComponent(p.id)}.json`);
-    const d = detRes.ok ? await detRes.json() : null;
-    if(!d || d.status !== CABB_POOL_STATUS || cabbAssigned(d)){ appAlert('งานจองถูกรับไปแล้ว'); return; }
+    let d = null;
+    try{ const detRes = await fetch(`${CABB_BOOKING_URL}/bookings/${encodeURIComponent(p.id)}.json`); d = detRes.ok ? await detRes.json() : null; }catch(e){}
+    if(!d){ // คีย์ใน CABB อาจไม่ตรงกับ bookingId → หาจากรายการสถานะ waiting (query เดียวกับตอนดึงเข้า pool)
+      try{ const r = await fetch(`${CABB_BOOKING_URL}/bookings.json?orderBy=${encodeURIComponent('"status"')}&equalTo=${encodeURIComponent(JSON.stringify(CABB_POOL_STATUS))}`); const all = r.ok ? await r.json() : null; d = Object.values(all||{}).find(x=>x && String(x.bookingId)===String(p.id)) || null; }catch(e){}
+    }
+    if(!d){ console.warn('[claimPool] not found', p.id); appErr('ไม่พบงานนี้ในระบบ CABB ตอนนี้ (อาจถูกยกเลิกหรือเปลี่ยนสถานะแล้ว) ลองรีเฟรชหน้างานจอง'); return; }
+    if(d.status !== CABB_POOL_STATUS){ console.warn('[claimPool] status', p.id, d.status); appErr('งานจองถูกรับไปแล้ว'); return; }
+    if(cabbAssigned(d)){ console.warn('[claimPool] assigned', p.id); appErr('งานจองถูกรับไปแล้ว'); return; }
     if(isTarget){ // โควตา: ตรวจและนับใน transaction เดียว
       const q = await db.ref(`bookingClaims/${p.date}/${me}`).transaction(cur=>{ const n = Number(cur)||0; if(now.phase==='r1' && n >= POOL_R1_LIMIT) return undefined; return n+1; });
-      if(!q.committed){ appAlert(`รอบแรกกดรับได้ ${POOL_R1_LIMIT} งานเท่านั้น (รอบถัดไปเปิด 16:20 น.)`); return; }
+      if(!q.committed){ appErr(`รอบแรกกดรับได้ ${POOL_R1_LIMIT} งานเท่านั้น (รอบถัดไปเปิด 16:20 น.)`); return; }
       quotaTaken = true;
     }
     const c = await db.ref('bookingPool/'+p.id).transaction(cur=> (cur && !cur.claimedBy) ? Object.assign({}, cur, {claimedBy:me, claimedAt:new Date().toISOString()}) : undefined);
-    if(!c.committed){ if(quotaTaken) await db.ref(`bookingClaims/${p.date}/${me}`).transaction(n=> Math.max(0,(Number(n)||0)-1)); appAlert('งานจองถูกรับไปแล้ว'); return; }
+    if(!c.committed){ if(quotaTaken) await db.ref(`bookingClaims/${p.date}/${me}`).transaction(n=> Math.max(0,(Number(n)||0)-1)); appErr('งานจองถูกรับไปแล้ว'); return; }
     const t = d.trip||{}, cu = d.customer||{}, cut = (v,n)=> String(v==null?'':v).slice(0,n);
     try{
       await db.ref('bookings/'+p.id).update({ code:p.id, date:cabbDate(t.date)||p.date, time:cut(t.time,10), pickup:cut(t.from,300), dropoff:cut(t.to,300), pName:cut(cu.name,100), pPhone:cut(cu.phone,30),
@@ -2915,8 +2923,8 @@ async function claimPoolJob(p){
       if(quotaTaken) await db.ref(`bookingClaims/${p.date}/${me}`).transaction(n=> Math.max(0,(Number(n)||0)-1));
       throw e;
     }
-    appAlert('รับจองงานสำเร็จ');
-  }catch(e){ appAlert('รับงานไม่สำเร็จ: ' + e.message); }
+    appOk('รับงานจองสำเร็จ');
+  }catch(e){ appErr('รับงานไม่สำเร็จ: ' + e.message); }
   finally{ poolBusy = false; }
 }
 // คนขับยกเลิกงานที่รับจากกลาง → คืนงานเข้ากลาง และคืนสิทธิ์/โควตา
