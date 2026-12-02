@@ -1282,7 +1282,7 @@ const VAPID_KEY = '';
 async function saveFcmToken(token){
   if(!token || !driverCurrentUser) return;
   await ensureFirebaseAuth();
-  await db.ref('fcmTokens/'+driverCurrentUser.username+'/'+token.replace(/[.$#\[\]\/]/g,'_')).set({token, vehicleId: driverCurrentUser.vehicleId||null, ts: new Date().toISOString()});
+  await db.ref('fcmTokens/'+driverCurrentUser.username+'/'+token.replace(/[.$#\[\]\/]/g,'_')).set({token, vehicleId: driverCurrentUser.vehicleId||null, plate: driverCurrentUser.plate||null, ts: new Date().toISOString()});
 }
 // แอป APK (Capacitor): ใช้ปลั๊กอิน push เนทีฟ เพราะ WebView ไม่รองรับ Web Push — มีเฉพาะเมื่อบิวต์พร้อม google-services.json
 let nativePushBound = false;
@@ -1317,7 +1317,7 @@ async function setupPush(){
     const token = await firebase.messaging().getToken({vapidKey: VAPID_KEY, serviceWorkerRegistration: reg});
     if(!token) return;
     await ensureFirebaseAuth();
-    await db.ref('fcmTokens/'+driverCurrentUser.username+'/'+token.replace(/[.$#\[\]\/]/g,'_')).set({token, vehicleId: driverCurrentUser.vehicleId||null, ts: new Date().toISOString()});
+    await db.ref('fcmTokens/'+driverCurrentUser.username+'/'+token.replace(/[.$#\[\]\/]/g,'_')).set({token, vehicleId: driverCurrentUser.vehicleId||null, plate: driverCurrentUser.plate||null, ts: new Date().toISOString()});
   }catch(e){ console.warn('push setup failed', e); }
 }
 let driverCurrentUser = null;
