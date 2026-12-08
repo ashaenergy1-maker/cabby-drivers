@@ -1460,23 +1460,29 @@ function docExpiryNotify(al){ // เตือนครั้งเดียว�
 }
 // เช็กเวอร์ชันแอป (เฉพาะ APK) — เทียบกับ appRelease/apk.version ที่ตั้งใน SSLS
 const APK_DL_URL = 'https://ssls.asha-energy.co.th/download.html';
-function verNewer(a,b){ const x=String(a).split('.').map(n=>parseInt(n,10)||0), y=String(b).split('.').map(n=>parseInt(n,10)||0); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d>0; } return false; }
+// เทียบเวอร์ชัน "1.10_12/26" = เลขเวอร์ชัน 1.10 แล้วค่อยเทียบ build (เดือน/ปี → ปี*100+เดือน) · ไม่มี build = 0
+function verParse(v){ const m = String(v||'').trim().match(/^v?\s*(\d+(?:\.\d+)*)(?:_(\d+)\/(\d+))?/i); if(!m) return null; return {n:m[1].split('.').map(Number), b:m[2]?(+m[3])*100+(+m[2]):0}; }
+function verNewer(a,b){ const x=verParse(a), y=verParse(b); if(!x||!y) return false; for(let i=0;i<Math.max(x.n.length,y.n.length);i++){ const d=(x.n[i]||0)-(y.n[i]||0); if(d) return d>0; } return x.b>y.b; }
+let updShown = false, updLastCheck = 0;
 function checkAppUpdate(){
-  if(!window.Capacitor) return;
+  if(!window.Capacitor || updShown || Date.now()-updLastCheck < 600000) return; // เช็คไม่ถี่เกิน 10 นาที · มี popup แล้วไม่เช็คซ้ำ
+  updLastCheck = Date.now();
   try{
     db.ref('appRelease/apk/version').once('value').then(sn=>{
-      const v = String(sn.val()||'').replace(/^v/i,'').trim(); if(!v || !verNewer(v, APP_VERSION)) return;
-      try{ if(localStorage.getItem('updDismiss')===v) return; }catch(e){}
-      let bar = document.getElementById('updBar'); if(bar) bar.remove();
-      bar = document.createElement('div'); bar.id = 'updBar';
-      bar.style.cssText = 'position:absolute;left:12px;right:12px;top:12px;z-index:9999;background:#0b2a5b;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:14px;';
-      bar.innerHTML = '<span style="flex:1">มีเวอร์ชันใหม่ <b></b> กดเพื่ออัปเดต</span><a style="background:#19d8e2;color:#06223f;font-weight:700;border-radius:10px;padding:7px 12px;text-decoration:none" target="_blank" rel="noopener">อัปเดต</a><button type="button" aria-label="ปิด" style="background:none;border:0;color:#fff;font-size:20px">×</button>';
-      bar.querySelector('b').textContent = v; bar.querySelector('a').href = APK_DL_URL;
-      bar.querySelector('button').onclick = ()=>{ try{ localStorage.setItem('updDismiss', v); }catch(e){} bar.remove(); };
-      ($('deviceFrame')||document.body).appendChild(bar);
+      const v = String(sn.val()||'').trim(); if(!v || !verNewer(v, APP_VERSION+'_'+APP_BUILD) || updShown) return;
+      updShown = true;
+      const old = document.getElementById('updPop'); if(old) old.remove();
+      const ov = document.createElement('div'); ov.id = 'updPop';
+      ov.style.cssText = 'position:absolute;inset:0;z-index:99999;background:rgba(6,18,40,.62);display:flex;align-items:center;justify-content:center;padding:24px;';
+      ov.innerHTML = '<div style="background:#fff;border-radius:22px;padding:24px 20px 18px;width:100%;max-width:340px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.4)"><div style="font-size:42px;line-height:1">⬆️</div><div style="font-size:19px;font-weight:800;color:#0b2a5b;margin:8px 0 4px">มีเวอร์ชันใหม่</div><div style="font-size:15px;color:#33415c">เวอร์ชันล่าสุด <b class="uv"></b><br>เวอร์ชันของคุณ <b class="uc"></b></div><div style="font-size:13px;color:#6b7c93;margin:10px 0 14px">กรุณาอัปเดตเพื่อใช้ฟังก์ชันล่าสุดและป้องกันปัญหาการใช้งาน</div><a class="ug" target="_blank" rel="noopener" style="display:block;background:#19d8e2;color:#06223f;font-weight:800;border-radius:14px;padding:12px;text-decoration:none;font-size:16px">อัปเดตตอนนี้</a><button type="button" class="ul" style="margin-top:8px;background:none;border:0;color:#6b7c93;font-size:14px;padding:8px">ไว้ทีหลัง</button></div>';
+      ov.querySelector('.uv').textContent = 'V.'+v.replace(/^v/i,''); ov.querySelector('.uc').textContent = 'V.'+APP_VERSION+'_'+APP_BUILD;
+      ov.querySelector('.ug').href = APK_DL_URL;
+      ov.querySelector('.ul').onclick = ()=>ov.remove(); // ปิดได้ แต่จะเด้งอีกครั้งตอนเปิดแอปครั้งถัดไปจนกว่าจะอัปเดต
+      ($('deviceFrame')||document.body).appendChild(ov);
     }).catch(()=>{});
   }catch(e){}
 }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && driverCurrentUser) checkAppUpdate(); });
 // เสียงตอนเปิดแอปอยู่ ใช้ไฟล์เดียวกับเสียงแจ้งเตือนตอนปิดแอป (snd_*.wav วางข้าง driver.html / ใน www ของ APK) — เล่นไม่ได้ค่อยใช้โทนสังเคราะห์
 const KIND_SND = { cancel:'snd_queue_out', active:'snd_queue_arrive', standby:'snd_queue_arrive' }; // อื่นๆ (booking/pm/dlt/doc) = snd_job_new
 function playNotifSound(kind){
@@ -3626,6 +3632,7 @@ function renderAll(){
   ({home:renderDash, join:renderJoin, queue:renderQueueScreen, history:renderHistory, job:renderBookings, bookingDetail:renderBookingDetail}[currentScreen]||(()=>{}))();
 }
 function showScreen(name){
+  if(driverCurrentUser) trackMenu(name); // log เมนูรายเครื่อง
   if(name !== 'scan' && scanStream) stopScan(); // ออกจากหน้าสแกนต้องปิดกล้องเสมอ
   if(MAIN_SCREENS.includes(name)) lastMain = name;
   currentScreen = name;
@@ -3686,6 +3693,9 @@ async function fnPost(name, body){ // ผล {st, j} · ถ้า function ย�
   }catch(e){ return {st:0, j:null}; }
 }
 // ล็อกอินได้เครื่องเดียว: เซิร์ฟเวอร์เก็บ token ล่าสุดตัวเดียว → เครื่องเก่าเช็คเป็นระยะ ถ้า 401 ให้ออกจากระบบ (เครือข่ายล้ม/function ไม่พร้อม = ไม่ออก)
+var menuBuf = {}; // log เมนูที่เปิด รอส่งขึ้นเซิร์ฟเวอร์พร้อมการเช็ค session (ส่งไม่สำเร็จ = เก็บไว้ส่งรอบหน้า)
+function trackMenu(n){ menuBuf[n] = (menuBuf[n]||0) + 1; }
+function deviceId(){ try{ let v = localStorage.getItem('ssls_device_id'); if(!v){ v = ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2))).replace(/-/g,'').slice(0,32); localStorage.setItem('ssls_device_id', v); } return v; }catch(e){ return ''; } }
 let sessWatchTimer = null, sessChecking = false;
 async function checkSessionAlive(){
   if(!driverCurrentUser || sessChecking) return;
@@ -3693,14 +3703,17 @@ async function checkSessionAlive(){
   if(!tok) return;
   sessChecking = true;
   try{
-    const r = await fnPost('driverSession', {username:driverCurrentUser.username, token:tok, check:true});
+    const sent = Object.assign({}, menuBuf), body = {username:driverCurrentUser.username, token:tok, check:true};
+    if(Object.keys(sent).length){ body.menus = sent; body.dev = {id:deviceId()}; body.app = appInfo(); }
+    const r = await fnPost('driverSession', body);
+    if(r.st === 200) Object.keys(sent).forEach(k=>{ menuBuf[k] = (menuBuf[k]||0) - sent[k]; if(menuBuf[k] <= 0) delete menuBuf[k]; });
     if(r.st === 401 && driverCurrentUser){ $('logoutBtn').click(); appAlert('บัญชีนี้ถูกเข้าสู่ระบบจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่'); }
   }finally{ sessChecking = false; }
 }
 function startSessionWatch(){
   if(sessWatchTimer) return;
   sessWatchTimer = setInterval(checkSessionAlive, 60000);
-  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkSessionAlive(); });
+  document.addEventListener('visibilitychange', ()=>{ checkSessionAlive(); }); // ซ่อนแอป = ส่ง log ที่ค้างอยู่ด้วย
 }
 async function doLogin(){
   const username = $('loginUser').value.trim();
