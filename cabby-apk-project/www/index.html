@@ -1,6 +1,22 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+<script>
+/* OTA loader — ทำงานเฉพาะในไฟล์ที่ฝังใน APK: ลองโหลดเวอร์ชันล่าสุดจาก hosting (รอ ≤3 วิ) ถ้าออฟไลน์/ล้มเหลว = ใช้ตัวที่ฝังไว้ */
+(function(){try{
+ var C=window.Capacitor, L=location, H='job-system-29d9b.web.app', U='https://'+H+'/driver.html';
+ var native=!!(C&&C.isNativePlatform&&C.isNativePlatform()), wv=/; wv\)/.test(navigator.userAgent);
+ if(L.hostname===H){ /* เปิดจาก hosting ใน WebView แต่ไม่มี native bridge (ยังไม่ได้ตั้ง allowNavigation) → กลับไปใช้ตัวที่ฝัง */
+  if(wv) setTimeout(function(){ var c=window.Capacitor; if(!(c&&c.isNativePlatform&&c.isNativePlatform())) L.replace('https://localhost/index.html?nr=1'); },2500);
+  return; }
+ if(!native||L.hostname!=='localhost'||/[?&]nr=1/.test(L.search)) return;
+ var st=document.createElement('style'); st.id='otaHide'; st.textContent='html{visibility:hidden}'; document.head.appendChild(st);
+ var done=false, show=function(){ if(done) return; done=true; var x=document.getElementById('otaHide'); if(x) x.remove(); };
+ var ac=new AbortController(), t=setTimeout(function(){ ac.abort(); },3000);
+ fetch(U+'?p='+Date.now(),{method:'HEAD',mode:'no-cors',cache:'no-store',signal:ac.signal}).then(function(){ clearTimeout(t); done=true; L.replace(U+'?r='+Date.now()); }).catch(function(){ clearTimeout(t); show(); });
+ setTimeout(show,3500);
+}catch(e){}})();
+</script>
 <meta charset="UTF-8">
 <meta name="theme-color" content="#071a3e">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
