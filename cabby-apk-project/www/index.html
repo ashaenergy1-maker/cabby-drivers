@@ -465,6 +465,8 @@
   .batt-box h3{margin:0 0 4px;font-size:16px;color:var(--navy);}
   .batt-pv{border:2px dashed #c9d6e6;border-radius:12px;min-height:150px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;margin-bottom:10px;overflow:hidden;}
   .batt-pv img{width:100%;display:block;}
+  .blk-banner{display:flex;gap:12px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#fff4e0;border:1.5px solid #f2c98a;color:#7a4500}.blk-banner>span{font-size:26px}.blk-banner b{display:block;font-size:15px;margin-bottom:2px}.blk-banner p{margin:0 0 10px;font-size:13px;line-height:1.5}.blk-banner .btn{width:100%}
+  @keyframes flashCard{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,0)}30%,70%{box-shadow:0 0 0 6px rgba(245,166,35,.45)}}.flash-card{animation:flashCard 1.4s ease 2;border-radius:18px}
 </style>
 <style id="login-cabby-style">
 .login-wrap .lg-hero{padding-bottom:46px;}
@@ -1044,6 +1046,7 @@ button.hist-grp{width:100%;font:inherit;text-align:left;cursor:pointer;margin:12
   </div>
 
   <div id="screen-join" class="screen" style="display:none;">
+    <div id="blockCard"></div>
     <div id="nearCard"></div>
     <div id="airportList"></div>
   </div>
@@ -1571,6 +1574,9 @@ function checkGeofenceWarning(){
 const NEARBY_VISIBLE_RADIUS_KM = 10;
 // ===== หน้าลงคิว (รายการสนามบิน) — เดิมคือ renderHome =====
 function renderJoin(){
+  { const bc = $('blockCard'), why = blockedReason();
+    bc.innerHTML = why ? `<div class="blk-banner"><span>⚠️</span><div><b>ต้องจบงานเก่าก่อนลงคิวใหม่</b><p>${esc(why)}</p><button type="button" class="btn btn-green" id="blkGoBtn">ไปหน้างานเก่าเพื่อกดจบงาน ›</button></div></div>` : '';
+    if(why) $('blkGoBtn').addEventListener('click', goOldJob); }
   const wrap = $('airportList');
   wrap.innerHTML = '';
   const airports = Object.entries(LOCS).filter(([,l])=>l.cat==='airport');
@@ -1713,12 +1719,25 @@ function myOpenJobs(){
     arr.filter(e=>e.status==='done' && e.jobStatus==='open' && isMyEntry(e)).map(e=>({...e, locKey})));
 }
 // งานจองที่รับแล้วของวันนี้หรือเลยมาแล้วที่ยังไม่จบ
-function myOpenBookings(){ const t = ymd(new Date()); return bookings.filter(b=>b.status==='accepted' && b.date && b.date <= t); }
+// งานจองล่วงหน้าที่ยังไม่ถึงช่วงเดินทาง (ก่อนเวลาเดินทางเกิน ACCEPT_LEAD_MIN นาที) ไม่ล็อกการลงคิว; อ่านเวลาไม่ได้ = ล็อกเหมือนเดิม
+function myOpenBookings(){ const t = ymd(new Date()), now = Date.now(); return bookings.filter(b=>{ if(b.status!=='accepted' || !b.date || b.date > t) return false; const at = bkAcceptOpenAt(b); return !at || now >= at.getTime(); }); }
 // รับได้ทีละงาน: งานคิว (สแตนด์) กับงานจองห้ามซ้อนกัน ต้องจบงานที่รับแล้วก่อนจึงรับงานอีกประเภทได้
 function acceptConflict(kind){ // kind: 'booking' = กำลังจะรับงานจอง, 'queue' = กำลังจะรับงานคิว
   if(kind==='booking'){ const q = myOpenJobs().find(e=>e.acceptedAt); if(q) return `คุณมีงานคิวที่ยังไม่จบ (${q.jobCode||'-'}) กรุณาจบงานและกรอกค่าโดยสารก่อน จึงจะรับงานจองได้`; }
   if(kind==='queue'){ const b = myOpenBookings()[0]; if(b) return `คุณมีงานจองที่ยังไม่จบ (${b.code||b.id}) กรุณาจบงานก่อน จึงจะรับงานคิวได้`; }
   return '';
+}
+// พาไปหน้างานเก่าที่ต้องกดจบ: งานคิว = การ์ด "งานที่กำลังรับอยู่" ที่หน้าแรก, งานจอง = หน้ารายละเอียดงานจอง
+function goOldJob(){
+  const oj = myOpenJobs(), ob = myOpenBookings();
+  if(oj.length){ showScreen('home'); setTimeout(()=>{ const el = $('dashQueue'); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash-card'); setTimeout(()=>el.classList.remove('flash-card'), 2800); } }, 200); }
+  else if(ob.length){ openBookingId = ob[0].id; showScreen('bookingDetail'); }
+}
+// ถ้ามีงานเก่าค้าง: แจ้งเหตุผล + ปุ่มไปหน้างานเก่า แล้วคืน true (ผู้เรียกต้องหยุดการลงคิว)
+function blockedNav(){
+  const why = blockedReason(); if(!why) return false;
+  appConfirm(why, {ic:'⚠️', title:'ต้องจบงานเก่าก่อนลงคิวใหม่', yes:'ไปหน้างานเก่า ›', no:'ปิด'}).then(go=>{ if(go) goOldJob(); });
+  return true;
 }
 function blockedReason(){
   const oj = myOpenJobs(), ob = myOpenBookings();
@@ -1923,7 +1942,8 @@ async function joinQueue(locKey, geoInfo, photo){
   try{ await joinQueueInner(locKey, geoInfo, photo); } finally{ joining = false; }
 }
 async function joinQueueInner(locKey, geoInfo, photo){
-  const why = blockedReason(); if(why){ appAlert(why); return; }
+  logEv('join', locKey);
+  if(blockedNav()) return;
   if(!driverCurrentUser.vehicleId){ appAlert('บัญชีนี้ยังไม่ผูกทะเบียนรถ ติดต่อเจ้าหน้าที่'); return; }
   const allEntries = Object.values(queueData).flat();
   const already = allEntries.find(e=>e.vehicleId===driverCurrentUser.vehicleId && ['waiting','standby','active'].includes(e.status));
@@ -1966,7 +1986,7 @@ let scanStream = null;
 let scanRAF = null;
 let scanTargetLoc = null;
 function openScanScreen(locKey){
-  const why = blockedReason(); if(why){ appAlert(why); return; }
+  if(blockedNav()) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     appAlert('อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง (ต้องใช้ HTTPS และเบราว์เซอร์ที่รองรับ)');
     return;
@@ -3632,7 +3652,7 @@ function renderAll(){
   ({home:renderDash, join:renderJoin, queue:renderQueueScreen, history:renderHistory, job:renderBookings, bookingDetail:renderBookingDetail}[currentScreen]||(()=>{}))();
 }
 function showScreen(name){
-  if(driverCurrentUser) trackMenu(name); // log เมนูรายเครื่อง
+  if(driverCurrentUser){ trackMenu(name); logEv('view', name); } // log เมนูรายเครื่อง
   if(name !== 'scan' && scanStream) stopScan(); // ออกจากหน้าสแกนต้องปิดกล้องเสมอ
   if(MAIN_SCREENS.includes(name)) lastMain = name;
   currentScreen = name;
@@ -3695,6 +3715,25 @@ async function fnPost(name, body){ // ผล {st, j} · ถ้า function ย�
 // ล็อกอินได้เครื่องเดียว: เซิร์ฟเวอร์เก็บ token ล่าสุดตัวเดียว → เครื่องเก่าเช็คเป็นระยะ ถ้า 401 ให้ออกจากระบบ (เครือข่ายล้ม/function ไม่พร้อม = ไม่ออก)
 var menuBuf = {}; // log เมนูที่เปิด รอส่งขึ้นเซิร์ฟเวอร์พร้อมการเช็ค session (ส่งไม่สำเร็จ = เก็บไว้ส่งรอบหน้า)
 function trackMenu(n){ menuBuf[n] = (menuBuf[n]||0) + 1; }
+// log การกระทำรายเครื่อง: เปิดหน้าไหน / กดปุ่มอะไร (เก็บเฉพาะชื่อปุ่ม ไม่เก็บค่าที่พิมพ์) — ส่งพร้อมการเช็ค session ทุก 60 วินาที
+var evBuf = [];
+function logEv(a, d){
+  if(!driverCurrentUser) return;
+  d = String(d||'').replace(/\s+/g,' ').trim().slice(0,60);
+  const last = evBuf[evBuf.length-1], t = Date.now();
+  if(last && last.a===a && last.d===d && last.u===driverCurrentUser.username && t-last.t<1500) return; // กันกดรัว/ซ้ำ
+  evBuf.push({t, u:driverCurrentUser.username, p:currentScreen, a, d});
+  if(evBuf.length>300) evBuf.splice(0, evBuf.length-300);
+}
+document.addEventListener('click', e=>{
+  try{
+    if(!driverCurrentUser) return;
+    const el = e.target.closest && e.target.closest('button,a,[onclick],[data-act],[role=button],.btn');
+    if(!el || el.closest('#loginScreen') || el.dataset.screen) return; // ปุ่มเมนูล่างมี event 'view' อยู่แล้ว
+    const lbl = el.getAttribute('aria-label') || el.title || (el.innerText||'').split('\n')[0];
+    if(lbl && lbl.trim() && !/^[\d\s•*]+$/.test(lbl)) logEv('click', lbl);
+  }catch(_){}
+}, true);
 function deviceId(){ try{ let v = localStorage.getItem('ssls_device_id'); if(!v){ v = ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2))).replace(/-/g,'').slice(0,32); localStorage.setItem('ssls_device_id', v); } return v; }catch(e){ return ''; } }
 let sessWatchTimer = null, sessChecking = false;
 async function checkSessionAlive(){
@@ -3703,10 +3742,12 @@ async function checkSessionAlive(){
   if(!tok) return;
   sessChecking = true;
   try{
-    const sent = Object.assign({}, menuBuf), body = {username:driverCurrentUser.username, token:tok, check:true};
-    if(Object.keys(sent).length){ body.menus = sent; body.dev = {id:deviceId()}; body.app = appInfo(); }
+    const sent = Object.assign({}, menuBuf), sentEv = evBuf.filter(x=>x.u===driverCurrentUser.username).slice(0,100), body = {username:driverCurrentUser.username, token:tok, check:true};
+    if(Object.keys(sent).length || sentEv.length){ body.dev = {id:deviceId()}; body.app = appInfo(); }
+    if(Object.keys(sent).length) body.menus = sent;
+    if(sentEv.length) body.events = sentEv.map(x=>({t:x.t,p:x.p,a:x.a,d:x.d}));
     const r = await fnPost('driverSession', body);
-    if(r.st === 200) Object.keys(sent).forEach(k=>{ menuBuf[k] = (menuBuf[k]||0) - sent[k]; if(menuBuf[k] <= 0) delete menuBuf[k]; });
+    if(r.st === 200){ Object.keys(sent).forEach(k=>{ menuBuf[k] = (menuBuf[k]||0) - sent[k]; if(menuBuf[k] <= 0) delete menuBuf[k]; }); evBuf = evBuf.filter(x=>!sentEv.includes(x)); }
     if(r.st === 401 && driverCurrentUser){ $('logoutBtn').click(); appAlert('บัญชีนี้ถูกเข้าสู่ระบบจากเครื่องอื่น กรุณาเข้าสู่ระบบใหม่'); }
   }finally{ sessChecking = false; }
 }
@@ -3738,9 +3779,12 @@ async function doLogin(){
 $('loginBtn').addEventListener('click', ()=>{ try{ if(!driverAudioCtx) driverAudioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} doLogin(); });
 $('loginPin').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
 $('logoutBtn').addEventListener('click', ()=>{
+  logEv('logout',''); try{ checkSessionAlive(); }catch(e){} // ส่ง log ที่ค้างก่อนเคลียร์ session
+  try{ if(driverCurrentUser) db.ref('fcmTokens/'+driverCurrentUser.username).remove().catch(()=>{}); }catch(e){} // เลิกรับ push ของเครื่องนี้ (ล็อกอินแล้ว token ถูกสร้างใหม่)
   stopBookings(); stopAnnouncements(); stopBanners(); stopQueuesRealtime();
   driverProfile = {}; dashMonthSel = '';
   notifs = []; updateBell();
+  evBuf = [];
   driverCurrentUser = null;
   currentQueueLoc = null;
   myLatLng = null;
