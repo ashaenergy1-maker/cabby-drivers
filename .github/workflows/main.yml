@@ -29,7 +29,7 @@ jobs:
            "devDependencies":{"@capacitor/cli":"^6.0.0"}}
           EOF
           cat > app/capacitor.config.json <<'EOF'
-          {"appId":"com.ashaenergy.cabbydrivers","appName":"Cabby Drivers","webDir":"www","backgroundColor":"#071a3e"}
+          {"appId":"com.ashaenergy.cabbydrivers","appName":"Cabby Drivers","webDir":"www","backgroundColor":"#071a3e","server":{"androidScheme":"https","allowNavigation":["job-system-29d9b.web.app"]}}
           EOF
           cat > app/icons.py <<'EOF'
           import re, base64, io, os, sys
