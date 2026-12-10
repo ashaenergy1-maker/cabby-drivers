@@ -100,7 +100,26 @@ jobs:
           echo '--- manifest activity ---'; grep -n -A3 '<activity' $f
           # ===== เซ็น APK ด้วย keystore คงที่ + versionCode เพิ่มทุกบิลด์ → ติดตั้งทับเวอร์ชันเก่าได้ไม่ต้องลบแอป =====
           G=android/app/build.gradle
-          VN=$(grep -o "APP_VERSION = '[^']*'" www/index.html | head -1 | sed "s/.*'\(.*\)'/\1/"); VN=${VN:-1.0}
+          VN=$(grep -o "APP_VERSION = '[^']*'" www/app.html | head -1 | sed "s/.*'\(.*\)'/\1/"); VN=${VN:-1.0}
+          # ===== OTA shell: index.html = ตัวโหลด (ดึง driver.html ล่าสุดจาก hosting มาเขียนทับหน้าเอง ยังอยู่ origin เดิม → bridge/push/GPS/ล็อกอินไม่หาย) · app.html = ตัวสำรองที่ฝังไว้ =====
+          mv www/index.html www/app.html
+          cat > www/index.html <<'SH'
+          <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#071a3e"><style>html,body{margin:0;height:100%;background:#071a3e}</style></head><body><script>
+          (function(){
+            var U='https://job-system-29d9b.web.app/driver.html', KEY='cabby_ota_html', done=false;
+            function ok(h){ return typeof h==='string' && h.length>100000 && h.indexOf('</html>')>0 && h.indexOf('APP_VERSION')>0; }
+            function run(h,src){ if(done) return; done=true; window.__otaShell=true; window.__otaSrc=src; document.open(); document.write(h); document.close(); }
+            function bundled(){ fetch('app.html').then(function(r){return r.text();}).then(function(h){ run(h,'bundled'); }); }
+            function fallback(){ var c=null; try{ c=localStorage.getItem(KEY); }catch(e){} if(ok(c)) run(c,'cache'); else bundled(); }
+            if(/[?&]nr=1/.test(location.search)){ bundled(); return; }
+            if(navigator.onLine===false){ fallback(); return; }
+            var ac=new AbortController(), t=setTimeout(function(){ ac.abort(); },4000);
+            fetch(U+'?r='+Date.now(),{cache:'no-store',signal:ac.signal}).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(h){
+              clearTimeout(t); if(!ok(h)) throw 0; try{ localStorage.setItem(KEY,h); }catch(e){} run(h,'remote');
+            }).catch(function(){ clearTimeout(t); fallback(); });
+          })();
+          </script></body></html>
+          SH
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VN\"/" $G
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/cabby.jks"
