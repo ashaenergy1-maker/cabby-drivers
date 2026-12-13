@@ -472,6 +472,29 @@
   .batt-pv img{width:100%;display:block;}
   .blk-banner{display:flex;gap:12px;margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#fff4e0;border:1.5px solid #f2c98a;color:#7a4500}.blk-banner>span{font-size:26px}.blk-banner b{display:block;font-size:15px;margin-bottom:2px}.blk-banner p{margin:0 0 10px;font-size:13px;line-height:1.5}.blk-banner .btn{width:100%}
   @keyframes flashCard{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,0)}30%,70%{box-shadow:0 0 0 6px rgba(245,166,35,.45)}}.flash-card{animation:flashCard 1.4s ease 2;border-radius:18px}
+
+/* ===== แบบสอบถาม (ในแอป) ===== */
+.sv-card{display:flex;gap:12px;align-items:center;margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#0b1f44,#0e6f86 70%,#12b5c4);color:#fff;box-shadow:0 8px 20px rgba(11,31,68,.25);position:relative;}
+.sv-card .ic{flex:none;width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:22px;}
+.sv-card .tx{flex:1;min-width:0;} .sv-card b{display:block;font-size:15px;} .sv-card small{display:block;font-size:12px;opacity:.85;margin-top:2px;}
+.sv-card .go{flex:none;border:0;border-radius:999px;background:#fff;color:#0b1f44;font:inherit;font-weight:800;font-size:13px;padding:9px 14px;}
+.sv-card .x{position:absolute;top:6px;right:8px;border:0;background:transparent;color:rgba(255,255,255,.75);font-size:18px;line-height:1;padding:4px 6px;}
+.sv-ov{position:fixed;inset:0;z-index:99990;background:#F0FAFB;overflow:auto;-webkit-overflow-scrolling:touch;}
+.sv-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0B1F44;color:#fff;font-weight:800;}
+.sv-top button{border:0;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;padding:6px 14px;}
+.sv-main{max-width:560px;margin:auto;padding:14px 14px 40px;color:#14213D;}
+.sv-main header,.sv-main fieldset,.sv-out{background:#fff;border:1px solid #CFE3E8;border-radius:16px;padding:16px;margin:0 0 12px;}
+.sv-main header{border-top:8px solid #0B1F44;} .sv-main h1{margin:0;font-size:21px;color:#0B1F44;} .sv-main h2{margin:4px 0 8px;font-size:16px;font-weight:500;color:#006D77;}
+.sv-main fieldset{min-width:0;} .sv-main legend{float:left;width:100%;font-weight:700;margin-bottom:8px;} .sv-main legend+*{clear:both;}
+.sv-main .o{display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 12px;margin-top:8px;border:1px solid #CFE3E8;border-radius:10px;}
+.sv-main .o:has(:checked){border-color:#006D77;background:#E3F7F9;}
+.sv-main input[type=radio],.sv-main input[type=checkbox]{width:20px;height:20px;accent-color:#006D77;flex:none;margin:0;}
+.sv-main .t{display:block;margin-top:10px;} .sv-main input[type=text],.sv-main textarea{width:100%;font:inherit;padding:10px;border:1px solid #8AA6B0;border-radius:10px;}
+.sv-main .r p{margin:12px 0 4px;} .sv-main .r>div{display:flex;justify-content:space-between;} .sv-main .r label{display:flex;flex-direction:column;align-items:center;min-width:44px;min-height:44px;justify-content:center;}
+.sv-main .sv-send{width:100%;min-height:52px;font:inherit;font-weight:800;color:#fff;background:#0B1F44;border:0;border-radius:12px;}
+.sv-main .m{color:#4B5870;font-size:13.5px;text-align:center;}
+.sv-out{text-align:center;} .sv-out .big{font-size:46px;} .sv-out textarea{height:220px;margin:8px 0;text-align:left;font-size:13px;}
+.sv-out button{width:100%;min-height:48px;margin-top:6px;font:inherit;font-weight:800;border-radius:12px;border:0;background:#0B1F44;color:#fff;}
 </style>
 <style id="login-cabby-style">
 .login-wrap .lg-hero{padding-bottom:46px;}
@@ -1559,7 +1582,7 @@ function stopLocationAutoRefresh(){
 let lastGeofenceOutOfRange = null;
 function checkGeofenceWarning(){
   if(!myLatLng) return;
-  const airports = Object.entries(LOCS).filter(([,l])=>l.cat==='airport' && l.lat != null && l.lng != null);
+  const airports = Object.entries(LOCS).filter(([,l])=>(l.cat==='airport'||l.cat==='stand') && l.active!==false && l.lat != null && l.lng != null);
   if(!airports.length) return;
   let nearest = null;
   airports.forEach(([key,l])=>{
@@ -1586,8 +1609,8 @@ function renderJoin(){
     if(why) $('blkGoBtn').addEventListener('click', goOldJob); }
   const wrap = $('airportList');
   wrap.innerHTML = '';
-  const airports = Object.entries(LOCS).filter(([,l])=>l.cat==='airport');
-  if(airports.length===0){ $('nearCard').innerHTML = ''; wrap.innerHTML = '<div class="empty-state">ยังไม่มีจุดบริการสนามบิน ติดต่อเจ้าหน้าที่</div>'; return; }
+  const airports = Object.entries(LOCS).filter(([,l])=>(l.cat==='airport'||l.cat==='stand') && l.active!==false); // สนามบิน + สแตนด์ในเมือง (กฎคิวเดียวกัน)
+  if(airports.length===0){ $('nearCard').innerHTML = ''; wrap.innerHTML = '<div class="empty-state">ยังไม่มีจุดลงคิว ติดต่อเจ้าหน้าที่</div>'; return; }
   let nearest = null;
   let shownCount = 0;
   airports.forEach(([key,l])=>{
@@ -1620,7 +1643,7 @@ function renderJoin(){
       </div>
       ${outOfRangeHtml}
       <div class="jq-stats">
-        <div class="jq-st"><span class="jq-lb">สแตนด์บาย</span><b class="t">${standby}<small>/5</small></b><div class="jq-bar"><i style="width:${Math.min(100,standby*20)}%"></i></div></div>
+        <div class="jq-st"><span class="jq-lb">สแตนด์บาย</span><b class="t">${standby}<small>/${sbMaxOf(l)}</small></b><div class="jq-bar"><i style="width:${Math.min(100,standby*100/sbMaxOf(l))}%"></i></div></div>
         <div class="jq-st"><span class="jq-lb">รอคิว (คัน)</span><b>${waiting}</b><div class="jq-bar w"><i style="width:${Math.min(100,waiting*10)}%"></i></div></div>
       </div>
       ${mine
@@ -1630,7 +1653,7 @@ function renderJoin(){
     wrap.appendChild(div);
   });
   if(shownCount === 0){
-    wrap.innerHTML = '<div class="empty-state">ไม่มีจุดบริการสนามบินอยู่ใกล้คุณตอนนี้</div>';
+    wrap.innerHTML = '<div class="empty-state">ไม่มีจุดลงคิวอยู่ใกล้คุณตอนนี้</div>';
   }
   if(nearest){
     const acc = myLatLng.acc != null ? ` · ความคลาดเคลื่อน ±${Math.round(myLatLng.acc)} ม.` : '';
@@ -1651,7 +1674,7 @@ function renderJoin(){
 // ===== รายได้/ทริป — ราคาอ่านจาก jobs/{jobId}/price ทีละใบ (แคชในหน่วยความจำ) =====
 function myDone(){
   return Object.entries(queueData).flatMap(([locKey,arr])=>
-    arr.filter(e=>e.status==='done' && e.jobStatus!=='open' && e.vehicleId===driverCurrentUser.vehicleId && e.doneAt).map(e=>({...e, locKey})));
+    arr.filter(e=>e.status==='done' && e.jobStatus!=='open' && e.vehicleId===driverCurrentUser.vehicleId && (!/^driver:/.test(e.addedBy||'') || e.addedBy==='driver:'+driverCurrentUser.username) && e.doneAt).map(e=>({...e, locKey})));
 }
 const jobPrice = {}; let priceBusy = false;
 async function loadPrices(list){
@@ -1669,7 +1692,7 @@ const priceOf = e => Number(e.totalFare) > 0 ? Number(e.totalFare) : (e.meterFar
 const sumPrice = list => list.reduce((s,e)=> s + priceOf(e), 0);
 // งานค้าง: งานจากคิวที่เจ้าหน้าที่สร้างแล้ว (status done + jobStatus open) แต่คนขับยังไม่กดจบงาน — งานเก่าไม่มี jobStatus ถือว่าจบแล้ว
 // จับคู่รายการคิวกับคนขับ: vehicleId ตรง หรือทะเบียนตรง (กันกรณีพนักงานเพิ่มคิวแล้ว vehicleId ไม่ตรงกับบัญชี)
-function isMyEntry(e){ const u=driverCurrentUser; if(!u) return false; if(e.vehicleId && e.vehicleId===u.vehicleId) return true; const norm=x=>String(x||'').replace(/\s+/g,'').toLowerCase(); return !!norm(e.plate) && norm(e.plate)===norm(u.plate); }
+function isMyEntry(e){ const u=driverCurrentUser; if(!u) return false; if(/^driver:/.test(e.addedBy||'')) return e.addedBy==='driver:'+u.username; if(e.vehicleId && e.vehicleId===u.vehicleId) return true; const norm=x=>String(x||'').replace(/\s+/g,'').toLowerCase(); return !!norm(e.plate) && norm(e.plate)===norm(u.plate); }
 // ขั้นตอนงานจากคิว (เจ้าหน้าที่ส่งงานจาก SSLS): stage เก็บที่ queue/{loc}/{id}/stage — งานเก่าที่รับแล้วแต่ไม่มี stage = 'accepted'; ยังไม่รับ = 'sent'
 // [stage, ป้ายสถานะ, ปุ่มขั้นถัดไป, ข้อความยืนยัน, stage ถัดไป]
 const QJ_STAGES = [
@@ -1755,7 +1778,7 @@ function blockedReason(){
 // ประวัติงานจากคิว → แสดงเป็นใบสรุปค่าเดินทาง (แบบเดียวกับงานจอง)
 // ใบงานจากคิวไม่มีข้อมูลใน CABB — ใช้ข้อมูลจากใบงานคิว (jobs/{id}): จุดบริการ, หน้างาน, สถานะชำระ (ไม่มีช่องทางชำระเงินในระบบคิว)
 function queueInvoiceInfo(job, loc){
-  return { channel: job.locName || (loc ? loc.name : '') || 'คิวสนามบิน', bookingTypeLabel:'งานสนามบิน', airport:true, payLabel:'สถานะการชำระเงิน', payChannel: job.paid ? 'ชำระแล้ว' : 'รอชำระ' };
+  const isStand = !!(loc && loc.cat==='stand'); return { channel: job.locName || (loc ? loc.name : '') || (isStand?'คิวสแตนด์ในเมือง':'คิวสนามบิน'), bookingTypeLabel: isStand?'งานสแตนด์ในเมือง':'งานสนามบิน', airport: !isStand, payLabel:'สถานะการชำระเงิน', payChannel: job.paid ? 'ชำระแล้ว' : 'รอชำระ' };
 }
 async function openQueueReceipt(e){
   const job = await fetchJobDetail(e.jobId) || {};
@@ -2072,6 +2095,7 @@ async function handleScanResult(text){
 }
 // รัศมีที่ยอมรับว่า "อยู่ที่จุดรับคิวจริง" หลังสแกน QR ผ่านแล้ว — ตั้งไว้ในโค้ด ยังไม่มี UI ให้แอดมินปรับต่อจุดจากหน้าเว็บ (ถ้าจะปรับต้องแก้ตัวเลขนี้ตรงๆ)
 const CHECKIN_GEOFENCE_RADIUS_KM = 0.1; // ค่าเริ่มต้น 100 เมตร (ตั้งรายจุดได้ที่ SSLS → จัดการจุดบริการ → checkinRadiusM)
+const sbMaxOf = l => { const n = Math.round(Number(l && l.standbySlots)); return n>=1 && n<=10 ? n : 5; }; // จำนวนช่องสแตนด์บายของจุดนั้น (ตั้งโดยเจ้าหน้าที่; ไม่ตั้ง=5)
 function geofenceKm(l){ const m = Number(l && l.checkinRadiusM); return (m > 0 ? m : CHECKIN_GEOFENCE_RADIUS_KM*1000) / 1000; }
 function showGeoCheckUi(){
   $('scanCameraBox').style.display = 'none';
@@ -2175,7 +2199,7 @@ function renderQueueScreen(){
   entries.forEach((e,i)=>{
     const isMe = e.vehicleId === driverCurrentUser.vehicleId;
     if(isMe) myIndex = i;
-    if(i===0 || i===5){ const h = document.createElement('li'); h.className = 'qhd'; h.textContent = i===0 ? 'สแตนด์บาย รอรับผู้โดยสาร' : 'รอเรียกคิวขึ้นสแตนด์บาย รอรับผู้โดยสาร'; ul.appendChild(h); }
+    if(i===0 || i===sbMaxOf(LOCS[key])){ const h = document.createElement('li'); h.className = 'qhd'; h.textContent = i===0 ? 'สแตนด์บาย รอรับผู้โดยสาร' : 'รอเรียกคิวขึ้นสแตนด์บาย รอรับผู้โดยสาร'; ul.appendChild(h); }
     const li = document.createElement('li');
     if(isMe) li.className = 'me';
     const code = 'A'+String(i+1).padStart(2,'0');
@@ -2766,7 +2790,7 @@ function pmHomeHtml(){
 }
 function renderPmAll(){ try{ renderPmCard(); if(currentScreen==='home') renderDash(); }catch(e){} }
 function startBookings(){
-  stopBookings(); startPool(); startPm();
+  stopBookings(); startPool(); startPm(); setTimeout(()=>{ try{ autoPullBookings(0); }catch(e){} }, 4000);
   bookingsRef = db.ref('bookings').orderByChild('driverUsername').equalTo(driverCurrentUser.username);
   bookingsRef.on('value', snap=>{
     const arr = Object.entries(snap.val()||{}).map(([id,b])=>({id, ...b}));
@@ -2787,6 +2811,7 @@ function startBookings(){
 const CABB_BOOKING_URL = 'https://cabb-ev-booking-default-rtdb.asia-southeast1.firebasedatabase.app';
 const cabbDate = x => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(x||''); return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''; };
 async function pullCabbBookings(){
+  if(bookingsSeen === null) throw new Error('ยังโหลดรายการงานของคุณไม่เสร็จ ลองใหม่อีกครั้ง'); // กันเขียนทับสถานะงานเดิมเป็น pending ตอนที่ยังไม่รู้ว่ามีงานอะไรอยู่แล้ว
   const me = driverCurrentUser.username, cut = (v,n)=> String(v==null?'':v).slice(0,n);
   const url = `${CABB_BOOKING_URL}/bookings.json?orderBy=${encodeURIComponent('"driverCode"')}&equalTo=${encodeURIComponent(JSON.stringify(me))}`;
   const ctl = new AbortController(), tm = setTimeout(()=>ctl.abort(), 15000);
@@ -2800,8 +2825,9 @@ async function pullCabbBookings(){
       pCount: t.passengers != null ? t.passengers : '', special:cut(b.specialNeeds,300), note:cut(b.note,500),
       source: b.bookingType === 'advance' ? 'งานจองล่วงหน้า' : cut(b.bookingType,40), driverUsername:me, src:'cabb-ev-booking', syncedAt:now };
     if(estOf(b) != null) f.estimatedFare = estOf(b);
+    if(old){ const chg = Object.entries(f).filter(([k,v])=>k!=='syncedAt' && String(old[k]==null?'':old[k]) !== String(v==null?'':v)); if(!chg.length) return; chg.forEach(([k,v])=>{ up[`${id}/${k}`] = v; }); up[`${id}/syncedAt`] = now; return; } // มีอยู่แล้ว: เขียนเฉพาะฟิลด์ที่ CABB แก้ (ไม่ยิงซ้ำถ้าไม่เปลี่ยน)
     Object.entries(f).forEach(([k,v])=>{ up[`${id}/${k}`] = v; });
-    if(!old){ up[`${id}/status`] = 'pending'; fresh++; }
+    up[`${id}/status`] = 'pending'; fresh++;
   });
   if(Object.keys(up).length) await db.ref('bookings').update(up);
   return {total:list.length, fresh};
@@ -2825,18 +2851,20 @@ function bkkNow(){
 }
 // หมายเหตุที่ระบุทะเบียนรถ = งานเจาะจงรถคันนั้น ไม่เอาเข้ากลาง (ตรวจจากคำว่า "ทะเบียน" หรือรูปแบบป้ายไทย เช่น 1กข 1234 / กก-1234 / 1nn796) — จับด้วยรูปแบบ อาจพลาดบางกรณี
 const PLATE_RE = /(?<![ก-๛0-9A-Za-z])(?:\d{1,2}\s?[ก-ฮ]{1,3}|[ก-ฮ]{2,3})\s?-?\s?\d{1,4}(?!\d)|(?<![0-9A-Za-z])\d{1,2}\s?[A-Za-z]{1,3}\s?-?\s?\d{3,4}(?!\d)/;
-const noteHasPlate = n => { n = String(n||''); return /ทะเบียน/.test(n) || PLATE_RE.test(n); };
+// ตัดวลีที่อยู่ที่ตามด้วยตัวเลข (ซอย 3, ถนน 5, หมู่ 3, ชั้น 2 ฯลฯ) ออกก่อนตรวจ ไม่งั้น "ซอย 3" ถูกอ่านเป็นป้ายทะเบียนแล้วงานหลุดออกจากงานรอกดรับ
+const ADDR_NUM_RE = /(?:ซอย|ซ\.|ซ|ถนน|ถ\.|หมู่ที่|หมู่|ม\.|ชั้น|ห้อง|แยก|ตรอก|เลขที่|อาคาร|ตึก|โซน|ประตู|เกท|gate|floor)\s*\d[\d\/\-]*/gi;
+const noteHasPlate = n => { n = String(n||''); return /ทะเบียน/.test(n) || PLATE_RE.test(n.replace(ADDR_NUM_RE, ' ')); };
 // งานที่ระบุคนขับ/ทะเบียนไว้แล้ว = ไม่ใช่งานกลาง: ดูจากฟิลด์ driverName/driverPlate และเทียบหมายเหตุกับทะเบียน+ชื่อคนขับที่ระบุไว้ใน SSLS (vehicles)
 const plateNorm = x => String(x||'').toLowerCase().replace(/[\s.\-_]/g,'');
 function cabbAssigned(b){
   if(String(b.driverName||'').trim() || String(b.driverPlate||'').trim() || b.driverCode) return true;
   const text = String(b.note||'')+' '+String(b.driverNote||''); if(!text.trim()) return false;
-  if(noteHasPlate(text)) return true;
+  // ไม่เดาจากรูปแบบข้อความอีกต่อไป: ตัดสินจากทะเบียนรถและชื่อผู้เช่าขับที่ลงทะเบียนในระบบ (หน้า ทะเบียน & ผู้เช่าขับ) เท่านั้น
   const tn = plateNorm(text), tl = text.toLowerCase();
   return vehicles.some(v=>{
     const pl = plateNorm(v.plate);
     if(pl.length>=4 && tn.includes(pl)) return true;
-    return [v.driver1Name, v.driver2Name].some(n=>{ n = String(n||'').trim().toLowerCase(); return n.length>=4 && tl.includes(n); });
+    return [v.driver1Name, v.driver2Name].some(n=>{ n = String(n||'').trim().toLowerCase().replace(/\s+/g,' '); if(n.length<4) return false; if(tl.includes(n)) return true; const f = n.split(' ')[0]; return f.length>=4 && tl.includes(f); }); // ชื่อเต็ม หรือชื่อต้น (≥4 ตัวอักษร)
   });
 }
 function startPool(){
@@ -2872,7 +2900,11 @@ async function ingestPool(force){
     const t = b.trip||{};
     const est = estOf(b); let isNew = false;
     await db.ref('bookingPool/'+b.bookingId).transaction(cur=>{
-      if(cur) return (!cur.claimedBy && est != null && cur.estimatedFare !== est) ? {...cur, estimatedFare:est} : undefined;
+      if(cur){ // งานที่ยังไม่มีคนรับ: อัปเดตตามที่ CABB แก้ไข (วัน/เวลา/จุดรับ-ส่ง/จำนวนคน/ราคาประเมิน)
+        if(cur.claimedBy) return undefined;
+        const nx = {...cur, date:cabbDate(t.date), time:cut(t.time,10), pickup:cut(t.from,300), dropoff:cut(t.to,300), pCount:t.passengers!=null?t.passengers:''}; if(est != null) nx.estimatedFare = est;
+        return JSON.stringify(nx) !== JSON.stringify(cur) ? nx : undefined;
+      }
       isNew = true; return { ...(est != null ? {estimatedFare:est} : {}), code:b.bookingId, date:cabbDate(t.date), time:cut(t.time,10), pickup:cut(t.from,300), dropoff:cut(t.to,300), pCount:t.passengers!=null?t.passengers:'', source:b.bookingType==='advance'?'งานจองล่วงหน้า':cut(b.bookingType,40), src:'cabb-ev-booking-pool', openedAt:new Date().toISOString() };
     });
     if(isNew) added++;
@@ -3072,6 +3104,15 @@ function renderPool(){
   box.innerHTML = `<button type="button" class="pl-open ${v.now.phase}" id="plOpen"><span class="pl-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.8v3.4M16 2.8v3.4M3 10h18"/></svg></span><span class="pl-tx"><b>งานจองรอกดรับ</b><small>${esc(sub)}</small></span><span class="pl-n">${cnt}</span></button>`;
   $('plOpen').addEventListener('click', openPoolModal);
 }
+// ดึงงานจองที่ส่งถึงคนขับอัตโนมัติ (เงียบ ไม่เด้งข้อความ) — ครอบคลุมงานที่ CABB แก้ไข และงานที่จองเข้ามาใกล้เวลาเดินทาง: ตอนเข้าแอป/กลับมาที่แอป/อยู่หน้างานจองทุก 60 วินาที
+let autoPullBusy = false, autoPullLast = 0;
+async function autoPullBookings(minGap){
+  if(autoPullBusy || !driverCurrentUser || document.hidden || Date.now()-autoPullLast < (minGap||60000)) return;
+  autoPullBusy = true; autoPullLast = Date.now();
+  try{ await pullCabbBookings(); }catch(e){} finally{ autoPullBusy = false; }
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) autoPullBookings(15000); });
+if(!window.__autoPullTick) window.__autoPullTick = setInterval(()=>{ if(driverCurrentUser && (currentScreen==='job' || currentScreen==='home')) autoPullBookings(60000); }, 30000);
 $('bkPullBtn').addEventListener('click', async ()=>{
   const b = $('bkPullBtn'), lab = b.querySelector('span'); if(b.disabled) return;
   b.disabled = true; b.classList.add('spin'); lab.textContent = 'กำลังดึง...';
@@ -3169,6 +3210,52 @@ function updGroupBadges(){ // ป้ายแดงบนหัวข้อ "แ
   const b = $('g2Badge'); if(!b) return; let n = annUnreadN; try{ n += pmView().length; }catch(e){}
   b.innerHTML = n && !openSecs.has('g2') ? `<span class="pm-badge">${n}</span>` : '';
 }
+
+// ===== แบบสอบถาม: ทำเสร็จแล้วการ์ดหายทันที / กด ✕ = ซ่อนวันนี้ / หมดอายุอัตโนมัติ =====
+const SURVEY = { id:'pkgTransfer2569', title:'แบบสอบถามการโอนเงินค่าแพ็กเกจทุกวันทำการ', until:'2026-12-15' }; // until = วันสุดท้ายที่แสดง (เวลาไทย)
+const SV_FORM = `
+<fieldset data-q="1. ในช่วงทดลองใช้ ท่านรับงานแพ็กเกจบ่อยเพียงใด"><legend>1. ในช่วงทดลองใช้ ท่านรับงานแพ็กเกจบ่อยเพียงใด</legend><label class="o"><input type="radio" name="q1" value="มากกว่า 10 ครั้ง/สัปดาห์" required><span>มากกว่า 10 ครั้ง/สัปดาห์</span></label><label class="o"><input type="radio" name="q1" value="5–10 ครั้ง/สัปดาห์" required><span>5–10 ครั้ง/สัปดาห์</span></label><label class="o"><input type="radio" name="q1" value="1–4 ครั้ง/สัปดาห์" required><span>1–4 ครั้ง/สัปดาห์</span></label><label class="o"><input type="radio" name="q1" value="น้อยกว่า 1 ครั้ง/สัปดาห์" required><span>น้อยกว่า 1 ครั้ง/สัปดาห์</span></label></fieldset><fieldset data-q="2. ท่านได้รับเงินตรงตามรอบการโอนหรือไม่"><legend>2. ท่านได้รับเงินตรงตามรอบการโอนหรือไม่</legend><label class="o"><input type="radio" name="q2" value="ตรงทุกครั้ง" required><span>ตรงทุกครั้ง</span></label><label class="o"><input type="radio" name="q2" value="ล่าช้า 1–2 ครั้ง" required><span>ล่าช้า 1–2 ครั้ง</span></label><label class="o"><input type="radio" name="q2" value="ล่าช้าตั้งแต่ 3 ครั้งขึ้นไป" required><span>ล่าช้าตั้งแต่ 3 ครั้งขึ้นไป</span></label><label class="o"><input type="radio" name="q2" value="ไม่ได้ตรวจสอบ" required><span>ไม่ได้ตรวจสอบ</span></label></fieldset><fieldset data-q="3. ยอดเงินที่ได้รับถูกต้องหรือไม่"><legend>3. ยอดเงินที่ได้รับถูกต้องหรือไม่</legend><label class="o"><input type="radio" name="q3" value="ถูกต้องทุกครั้ง" required><span>ถูกต้องทุกครั้ง</span></label><label class="o"><input type="radio" name="q3" value="ไม่ได้ตรวจสอบ" required><span>ไม่ได้ตรวจสอบ</span></label><label class="o"><input type="radio" name="q3" value="เคยไม่ถูกต้อง" required><span>เคยไม่ถูกต้อง</span></label><label class="t">ถ้าเคยไม่ถูกต้อง โปรดระบุวันที่<input type="text" name="q3n" maxlength="200"></label></fieldset><fieldset data-q="4. เมื่อได้รับเงินโอน ท่านทราบหรือไม่ว่าเป็นค่างานรายการใด"><legend>4. เมื่อได้รับเงินโอน ท่านทราบหรือไม่ว่าเป็นค่างานรายการใด</legend><label class="o"><input type="radio" name="q4" value="ทราบทันที" required><span>ทราบทันที</span></label><label class="o"><input type="radio" name="q4" value="ทราบ แต่ต้องใช้เวลาตรวจสอบ" required><span>ทราบ แต่ต้องใช้เวลาตรวจสอบ</span></label><label class="o"><input type="radio" name="q4" value="ไม่ทราบ" required><span>ไม่ทราบ</span></label><label class="t">กรณีใช้เวลาตรวจสอบหรือไม่ทราบ โปรดระบุปัญหาที่พบ<input type="text" name="q4n" maxlength="200"></label></fieldset><fieldset data-q="5. โปรดให้คะแนน (1 = น้อยที่สุด, 5 = มากที่สุด)"><legend>5. โปรดให้คะแนน (1 = น้อยที่สุด, 5 = มากที่สุด)</legend><div class="r" data-r="มีเงินหมุนเวียนเพียงพอในแต่ละวันมากขึ้น"><p>มีเงินหมุนเวียนเพียงพอในแต่ละวันมากขึ้น</p><div><label><input type="radio" name="q5a" value="1" required><span>1</span></label><label><input type="radio" name="q5a" value="2" required><span>2</span></label><label><input type="radio" name="q5a" value="3" required><span>3</span></label><label><input type="radio" name="q5a" value="4" required><span>4</span></label><label><input type="radio" name="q5a" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความพึงพอใจต่อเวลาที่ได้รับเงิน"><p>ความพึงพอใจต่อเวลาที่ได้รับเงิน</p><div><label><input type="radio" name="q5b" value="1" required><span>1</span></label><label><input type="radio" name="q5b" value="2" required><span>2</span></label><label><input type="radio" name="q5b" value="3" required><span>3</span></label><label><input type="radio" name="q5b" value="4" required><span>4</span></label><label><input type="radio" name="q5b" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความพึงพอใจโดยรวมต่อรอบการโอนใหม่"><p>ความพึงพอใจโดยรวมต่อรอบการโอนใหม่</p><div><label><input type="radio" name="q5c" value="1" required><span>1</span></label><label><input type="radio" name="q5c" value="2" required><span>2</span></label><label><input type="radio" name="q5c" value="3" required><span>3</span></label><label><input type="radio" name="q5c" value="4" required><span>4</span></label><label><input type="radio" name="q5c" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความตรงต่อเวลาของการโอนเงิน"><p>ความตรงต่อเวลาของการโอนเงิน</p><div><label><input type="radio" name="q5d" value="1" required><span>1</span></label><label><input type="radio" name="q5d" value="2" required><span>2</span></label><label><input type="radio" name="q5d" value="3" required><span>3</span></label><label><input type="radio" name="q5d" value="4" required><span>4</span></label><label><input type="radio" name="q5d" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความถูกต้องครบถ้วนของยอดเงินที่ได้รับ"><p>ความถูกต้องครบถ้วนของยอดเงินที่ได้รับ</p><div><label><input type="radio" name="q5e" value="1" required><span>1</span></label><label><input type="radio" name="q5e" value="2" required><span>2</span></label><label><input type="radio" name="q5e" value="3" required><span>3</span></label><label><input type="radio" name="q5e" value="4" required><span>4</span></label><label><input type="radio" name="q5e" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความชัดเจนของกำหนดเวลาตัดยอด"><p>ความชัดเจนของกำหนดเวลาตัดยอด</p><div><label><input type="radio" name="q5f" value="1" required><span>1</span></label><label><input type="radio" name="q5f" value="2" required><span>2</span></label><label><input type="radio" name="q5f" value="3" required><span>3</span></label><label><input type="radio" name="q5f" value="4" required><span>4</span></label><label><input type="radio" name="q5f" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความสะดวกในการตรวจสอบรายการเงินโอน"><p>ความสะดวกในการตรวจสอบรายการเงินโอน</p><div><label><input type="radio" name="q5g" value="1" required><span>1</span></label><label><input type="radio" name="q5g" value="2" required><span>2</span></label><label><input type="radio" name="q5g" value="3" required><span>3</span></label><label><input type="radio" name="q5g" value="4" required><span>4</span></label><label><input type="radio" name="q5g" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความชัดเจนของการประกาศแจ้งการเปลี่ยนแปลง"><p>ความชัดเจนของการประกาศแจ้งการเปลี่ยนแปลง</p><div><label><input type="radio" name="q5h" value="1" required><span>1</span></label><label><input type="radio" name="q5h" value="2" required><span>2</span></label><label><input type="radio" name="q5h" value="3" required><span>3</span></label><label><input type="radio" name="q5h" value="4" required><span>4</span></label><label><input type="radio" name="q5h" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความสะดวกในการติดต่อสอบถามเจ้าหน้าที่"><p>ความสะดวกในการติดต่อสอบถามเจ้าหน้าที่</p><div><label><input type="radio" name="q5i" value="1" required><span>1</span></label><label><input type="radio" name="q5i" value="2" required><span>2</span></label><label><input type="radio" name="q5i" value="3" required><span>3</span></label><label><input type="radio" name="q5i" value="4" required><span>4</span></label><label><input type="radio" name="q5i" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความมั่นใจว่าจะได้รับการแก้ไขเมื่อยอดเงินผิดพลาด"><p>ความมั่นใจว่าจะได้รับการแก้ไขเมื่อยอดเงินผิดพลาด</p><div><label><input type="radio" name="q5j" value="1" required><span>1</span></label><label><input type="radio" name="q5j" value="2" required><span>2</span></label><label><input type="radio" name="q5j" value="3" required><span>3</span></label><label><input type="radio" name="q5j" value="4" required><span>4</span></label><label><input type="radio" name="q5j" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความสะดวกในการวางแผนค่าใช้จ่าย"><p>ความสะดวกในการวางแผนค่าใช้จ่าย</p><div><label><input type="radio" name="q5k" value="1" required><span>1</span></label><label><input type="radio" name="q5k" value="2" required><span>2</span></label><label><input type="radio" name="q5k" value="3" required><span>3</span></label><label><input type="radio" name="q5k" value="4" required><span>4</span></label><label><input type="radio" name="q5k" value="5" required><span>5</span></label></div></div><div class="r" data-r="ความกังวลเรื่องเงินไม่พอใช้ลดลง"><p>ความกังวลเรื่องเงินไม่พอใช้ลดลง</p><div><label><input type="radio" name="q5l" value="1" required><span>1</span></label><label><input type="radio" name="q5l" value="2" required><span>2</span></label><label><input type="radio" name="q5l" value="3" required><span>3</span></label><label><input type="radio" name="q5l" value="4" required><span>4</span></label><label><input type="radio" name="q5l" value="5" required><span>5</span></label></div></div><div class="r" data-r="แรงจูงใจในการรับงานแพ็กเกจ"><p>แรงจูงใจในการรับงานแพ็กเกจ</p><div><label><input type="radio" name="q5m" value="1" required><span>1</span></label><label><input type="radio" name="q5m" value="2" required><span>2</span></label><label><input type="radio" name="q5m" value="3" required><span>3</span></label><label><input type="radio" name="q5m" value="4" required><span>4</span></label><label><input type="radio" name="q5m" value="5" required><span>5</span></label></div></div></fieldset><fieldset data-q="6. ปัญหาที่ท่านพบ (เลือกได้มากกว่าหนึ่งข้อ)"><legend>6. ปัญหาที่ท่านพบ (เลือกได้มากกว่าหนึ่งข้อ)</legend><label class="o"><input type="checkbox" name="q6" value="ไม่พบปัญหา"><span>ไม่พบปัญหา</span></label><label class="o"><input type="checkbox" name="q6" value="ได้รับเงินล่าช้า"><span>ได้รับเงินล่าช้า</span></label><label class="o"><input type="checkbox" name="q6" value="ยอดเงินไม่ครบถ้วน"><span>ยอดเงินไม่ครบถ้วน</span></label><label class="o"><input type="checkbox" name="q6" value="ตรวจสอบยอดเงินได้ยาก"><span>ตรวจสอบยอดเงินได้ยาก</span></label><label class="o"><input type="checkbox" name="q6" value="ไม่ทราบรอบตัดยอด"><span>ไม่ทราบรอบตัดยอด</span></label><label class="o"><input type="checkbox" name="q6" value="รอนานในช่วงวันหยุด"><span>รอนานในช่วงวันหยุด</span></label><label class="t">อื่น ๆ<input type="text" name="q6n" maxlength="200"></label></fieldset><fieldset data-q="7. หลังสิ้นสุดการทดลอง ท่านประสงค์ให้ใช้รอบการโอนแบบใด"><legend>7. หลังสิ้นสุดการทดลอง ท่านประสงค์ให้ใช้รอบการโอนแบบใด</legend><label class="o"><input type="radio" name="q7" value="ทุกวันทำการ" required><span>ทุกวันทำการ</span></label><label class="o"><input type="radio" name="q7" value="วันจันทร์ พุธ และศุกร์ (แบบเดิม)" required><span>วันจันทร์ พุธ และศุกร์ (แบบเดิม)</span></label><label class="o"><input type="radio" name="q7" value="แบบใดก็ได้" required><span>แบบใดก็ได้</span></label><label class="o"><input type="radio" name="q7" value="อื่น ๆ" required><span>อื่น ๆ</span></label><label class="t">กรณีเลือกอื่น ๆ โปรดระบุ<input type="text" name="q7n" maxlength="200"></label></fieldset><fieldset data-q="8. ท่านทราบกำหนดเวลาตัดยอดและเวลาโอนเงินในแต่ละวันหรือไม่"><legend>8. ท่านทราบกำหนดเวลาตัดยอดและเวลาโอนเงินในแต่ละวันหรือไม่</legend><label class="o"><input type="radio" name="q8" value="ทราบชัดเจน" required><span>ทราบชัดเจน</span></label><label class="o"><input type="radio" name="q8" value="ทราบบางส่วน" required><span>ทราบบางส่วน</span></label><label class="o"><input type="radio" name="q8" value="ไม่ทราบ" required><span>ไม่ทราบ</span></label></fieldset><fieldset data-q="9. การโอนเงินทุกวันทำการมีผลต่อการรับงานแพ็กเกจของท่านอย่างไร"><legend>9. การโอนเงินทุกวันทำการมีผลต่อการรับงานแพ็กเกจของท่านอย่างไร</legend><label class="o"><input type="radio" name="q9" value="รับงานมากขึ้น" required><span>รับงานมากขึ้น</span></label><label class="o"><input type="radio" name="q9" value="ไม่เปลี่ยนแปลง" required><span>ไม่เปลี่ยนแปลง</span></label><label class="o"><input type="radio" name="q9" value="รับงานน้อยลง" required><span>รับงานน้อยลง</span></label></fieldset><fieldset data-q="10. ข้อเสนอแนะเพิ่มเติม"><legend>10. ข้อเสนอแนะเพิ่มเติม</legend><textarea name="q10" rows="4" maxlength="1000" aria-label="ข้อเสนอแนะ"></textarea></fieldset>
+`;
+const svKey = s => 'sv:'+SURVEY.id+':'+driverCurrentUser.username+':'+s;
+const svGet = s => { try{ return localStorage.getItem(svKey(s)) || ''; }catch(e){ return ''; } };
+const svSet = (s,v) => { try{ localStorage.setItem(svKey(s), v); }catch(e){} };
+function svToday(){ const d=new Date(Date.now()+7*3600e3); return d.toISOString().slice(0,10); }
+function svVisible(){ return !!driverCurrentUser && !svGet('done') && svToday() <= SURVEY.until && svGet('snooze') !== svToday(); }
+function renderSurveyBanner(){
+  const box=$('homeAnn'); if(!box) return; const old=box.querySelector('.sv-card'); if(old) old.remove();
+  if(!svVisible()) return;
+  const c=document.createElement('div'); c.className='sv-card';
+  c.innerHTML=`<div class="ic">📝</div><div class="tx"><b>${esc(SURVEY.title)}</b><small>ใช้เวลาไม่ถึง 2 นาที · ตอบภายใน 15 ธ.ค. 2569</small></div><button type="button" class="go">ทำแบบสอบถาม</button><button type="button" class="x" aria-label="ซ่อนวันนี้">✕</button>`;
+  c.querySelector('.go').onclick=openSurvey;
+  c.querySelector('.x').onclick=()=>{ svSet('snooze', svToday()); c.remove(); };
+  box.prepend(c);
+}
+function openSurvey(){
+  const ov=document.createElement('div'); ov.className='sv-ov';
+  ov.innerHTML=`<div class="sv-top"><span>📝 แบบสอบถาม</span><button type="button" class="sv-close">ปิด</button></div><div class="sv-main"><header><h1>แบบสำรวจความคิดเห็นของผู้เช่าขับ</h1><h2>เรื่อง การโอนเงินค่าแพ็กเกจทุกวันทำการ</h2><div><b>เรียน ผู้เช่าขับทุกท่าน</b><br>ตามที่บริษัทฯ ได้ทดลองปรับรอบการโอนเงินค่าแพ็กเกจจากวันจันทร์ พุธ และศุกร์ เป็น<b>ทุกวันทำการ</b> ตั้งแต่วันที่ 16 พฤศจิกายน 2569 เป็นระยะเวลา 30 วัน นั้น บริษัทฯ ขอความอนุเคราะห์ท่านตอบแบบสำรวจนี้เพื่อใช้ประกอบการพิจารณา ภายในวันที่ <b>15 ธันวาคม 2569</b></div></header><form class="sv-f">${SV_FORM}<button class="sv-send">ส่งคำตอบ</button><p class="m">ระบบจะบันทึกคำตอบพร้อมชื่อบัญชีของท่าน</p></form></div>`;
+  document.body.appendChild(ov); document.body.style.overflow='hidden';
+  const close=()=>{ ov.remove(); document.body.style.overflow=''; };
+  ov.querySelector('.sv-close').onclick=close;
+  const f=ov.querySelector('.sv-f');
+  f.onsubmit=async e=>{
+    e.preventDefault(); const btn=f.querySelector('.sv-send'); btn.disabled=true; btn.textContent='กำลังส่ง…';
+    const fd=new FormData(f), lines=['แบบสอบถามรอบโอนค่าแพ็กเกจ',''+driverCurrentUser.username], ans={};
+    f.querySelectorAll('fieldset').forEach((s,i)=>{
+      lines.push('', s.dataset.q); const rows=s.querySelectorAll('.r'); let v;
+      if(rows.length){ v={}; rows.forEach(r=>{ v[r.dataset.r]=r.querySelector(':checked').value; lines.push(r.dataset.r+': '+v[r.dataset.r]); }); }
+      else{ v=[...new Set([...s.querySelectorAll('[name]')].map(x=>x.name))].flatMap(n=>fd.getAll(n)).filter(Boolean); lines.push(v.join(', ')||'-'); }
+      ans['q'+(i+1)]={q:s.dataset.q,a:v};
+    });
+    const text=lines.join('\n');
+    let saved=false;
+    try{ await db.ref('surveys/'+SURVEY.id+'/'+driverCurrentUser.username).set({u:driverCurrentUser.username,name:driverCurrentUser.name||'',ts:new Date().toISOString(),ans}); saved=true; }catch(err){ saved=false; }
+    svSet('done','1'); renderSurveyBanner(); // ส่งแล้ว การ์ดหายทันที
+    if(saved){ ov.innerHTML=`<div class="sv-top"><span>📝 แบบสอบถาม</span><button type="button" class="sv-close">ปิด</button></div><div class="sv-main"><div class="sv-out"><div class="big">✅</div><h2>ส่งคำตอบเรียบร้อย</h2><p>ขอบคุณที่ให้ความร่วมมือ</p><button type="button" class="sv-close">ปิด</button></div></div>`; }
+    else{ ov.innerHTML=`<div class="sv-top"><span>📝 แบบสอบถาม</span><button type="button" class="sv-close">ปิด</button></div><div class="sv-main"><div class="sv-out"><div class="big">⚠️</div><h2>ส่งเข้าระบบไม่ได้</h2><p>กรุณาคัดลอกคำตอบด้านล่าง แล้วส่งให้เจ้าหน้าที่ทาง LINE</p><textarea readonly>${esc(text)}</textarea><button type="button" id="svCp">คัดลอกคำตอบ</button><button type="button" class="sv-close" style="background:#6b7c93">ปิด</button></div></div>`;
+      const cp=ov.querySelector('#svCp'); cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(text); cp.textContent='คัดลอกแล้ว'; }catch(e){ ov.querySelector('textarea').select(); cp.textContent='กดค้างที่ข้อความเพื่อคัดลอก'; } }; }
+    ov.querySelectorAll('.sv-close').forEach(b=>b.onclick=close);
+  };
+}
 function renderAnn(){
   if(!driverCurrentUser) return;
   let seen = ''; try{ seen = localStorage.getItem(annSeenKey()) || ''; }catch(e){}
@@ -3181,6 +3268,7 @@ function renderAnn(){
   const rd = annReadSet(), unreadList = announcements.filter(x=>!rd.has(annRk(x))), top = unreadList.slice(0,2);
   $('homeAnn').innerHTML = ''; renderHomeBoxes(); // ประกาศบนหน้าแรกย้ายไปเป็นกล่องใต้สรุปประจำเดือน
   document.querySelectorAll('#homeAnn .ann-read').forEach(b=>b.onclick=()=>{ const r=annReadSet(); r.add(b.dataset.k); try{ localStorage.setItem(annSeenKey()+':read', JSON.stringify([...r].slice(-200))); }catch(e){} renderAnn(); });
+  try{ renderSurveyBanner(); }catch(e){}
   annUnreadN = unread; makeCollapsible($('profAnn'),'ann'); updGroupBadges();
   if(openSecs.has('g2') && newest && newest > seen){ try{ localStorage.setItem(annSeenKey(), newest); }catch(e){} }
 }
@@ -3326,7 +3414,7 @@ const AIRPORT_RE = /สนามบิน|สุวรรณภูมิ|ดอ�
 const SERVICE_FEE = 50; // สมมติฐานจากตัวอย่างใบสรุป (403 + 50 = 453) — แก้ค่าตรงนี้ถ้าอัตราต่างไป
 const money = n => '฿' + Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 // เติมช่องทางการจอง/ประเภทการจอง/ประเภทงาน จาก CABB (ค่าที่เห็นในข้อมูลจริง: services[0]/createdBy = callcenter|controlroom|airport|web · bookingType = advance|immediate · jobType = transfer|charter)
-// ช่องทางการชำระเงิน: ฐานข้อมูล CABB ไม่มีฟิลด์นี้ จึงแสดง "-" (ยกเว้นงานมีค่า payChannel)
+// ช่องทางการชำระเงิน: ฐานข้อมูล CABB ไม่มีฟิลด์นี้ → งานจองแสดง "PromptPay" เป็นค่าเริ่มต้น (ถ้างานมีค่า payChannel ใช้ค่านั้น; ใบงานคิวสนามบินมี payLabel ของตัวเอง)
 const jobTypeTh = t => { const k = String(t||'').trim().toLowerCase(); return ({metered:'มิเตอร์', meter:'มิเตอร์', transfer:'มิเตอร์', charter:'เหมา', fixed:'ราคาเหมา', flatrate:'ราคาเหมา'})[k] || (t ? String(t) : 'มิเตอร์'); };
 const INV_CHAN = {callcenter:'Call Center', controlroom:'Control Room', airport:'Airport', web:'Web'};
 async function fillInvoiceFromCabb(b){
@@ -3356,7 +3444,7 @@ function openFare(b, readOnly, opts){
   const dv = (vehicles||[]).find(x=>x.id===driverCurrentUser.vehicleId), drvName = driverCurrentUser.fullName || driverCurrentUser.username, drvPlate = driverCurrentUser.plate || (dv?dv.plate:'');
   $('frBody').innerHTML = `
     <div class="fr-sec">รายละเอียดลูกค้า</div>
-    <div class="fr-box fr-box4"><div><div class="k">ชื่อลูกค้า</div><div class="v">${esc(b.pName||'-')}</div></div><div><div class="k">ช่องทางการจอง</div><div class="v" id="frChan">${esc(b.channel||'-')}</div></div><div><div class="k">ประเภทการจอง</div><div class="v" id="frBType">${esc(b.bookingTypeLabel||'-')}</div></div><div><div class="k">${esc(b.payLabel||'ช่องทางการชำระเงิน')}</div><div class="v" id="frPay">${esc(b.payChannel||'-')}</div></div></div>
+    <div class="fr-box fr-box4"><div><div class="k">ชื่อลูกค้า</div><div class="v">${esc(b.pName||'-')}</div></div><div><div class="k">ช่องทางการจอง</div><div class="v" id="frChan">${esc(b.channel||'-')}</div></div><div><div class="k">ประเภทการจอง</div><div class="v" id="frBType">${esc(b.bookingTypeLabel||'-')}</div></div><div><div class="k">${esc(b.payLabel||'ช่องทางการชำระเงิน')}</div><div class="v" id="frPay">${esc(b.payChannel||(b.payLabel?'-':'PromptPay'))}</div></div></div>
     <div class="fr-sec">รายละเอียดการเดินทาง</div>
     <div class="fr-box"><div><div class="k">วันที่และเวลาเดินทาง</div><div class="v">${dt}</div></div><div><div class="k">ประเภทงาน</div><div class="v" id="frJob">${esc(jobTypeTh(b.jobType))}</div></div><div class="w"><div class="k">จุดรับ</div><div class="v">${esc(b.pickup||'-')}</div></div><div class="w"><div class="k">จุดส่ง</div><div class="v">${esc(b.dropoff||'-')}</div></div><div class="sep"></div><div><div class="k">ชื่อคนขับ</div><div class="v">${esc(drvName||'-')}</div></div><div><div class="k">ทะเบียนรถ</div><div class="v">${esc(drvPlate||'-')}</div></div></div>
     <div class="fr-sec">สรุปค่าโดยสาร</div>
@@ -3688,7 +3776,7 @@ $('queueBackBtn').addEventListener('click', ()=>showScreen(lastMain));
 // เก็บ session ไว้ใน localStorage กันหลุดล็อกอินทุกครั้งที่รีเฟรช — เก็บแค่ username ไม่เก็บรหัสผ่าน/hash ใดๆ ทั้งสิ้น
 // ถ้าบัญชีถูกลบ/ระงับไปหลังล็อกอินไว้ ตอน refresh จะเช็คซ้ำกับ DB เสมอแล้วเด้งกลับไปหน้า login เอง ไม่ใช่ session ที่ปลอมข้อมูลค้างอยู่ตลอดไป
 // เวอร์ชันของตัวแอป (เนื้อหาเว็บ driver.html) — เพิ่มเลขทุกครั้งที่ส่งมอบรุ่นใหม่ ไม่ใช่ versionName ของ APK
-const APP_VERSION = '2.01', APP_BUILD = '12/26';
+const APP_VERSION = '2.03', APP_BUILD = '12/26';
 document.querySelectorAll('.app-ver').forEach(el=>{ el.textContent = 'V.' + APP_VERSION + '_' + APP_BUILD; });
 const DRIVER_SESSION_KEY = 'ssls_driver_session_username';
 const DRIVER_LOGIN_AT_KEY = 'ssls_driver_login_at'; // เวลา (ms) ที่ล็อกอินล่าสุด เก็บค้างในเครื่องจนกว่าจะกดออกจากระบบ
@@ -3759,7 +3847,7 @@ $('updBtn').addEventListener('click', async function(){
     try{ localStorage.setItem('cabby_last_upd', srv); }catch(e){}
     appAlert('เวอร์ชันบนเซิร์ฟเวอร์: '+srv+'\nเวอร์ชันที่ใช้อยู่: V.'+APP_VERSION+'_'+APP_BUILD+(shell?' ('+(window.__otaSrc||'?')+')':'')+'\nกำลังโหลดใหม่…','ok');
     setTimeout(go,1400);
-  }catch(e){ b.classList.remove('spin'); appAlert('ตรวจเวอร์ชันไม่สำเร็จ ('+(e.message||e)+') ลองใหม่อีกครั้ง','err'); }
+  }catch(e){ b.classList.remove('spin'); appAlert('ตรวจเวอร์ชันไม่สำเร็จ ('+(e.message||e)+')\nหน้านี้: '+location.origin+(shell?' · shell:'+(window.__otaSrc||'?'):' · ไม่ใช่ shell')+'\nออนไลน์: '+(navigator.onLine?'ใช่':'ไม่')+(shell?'\nถ้าเป็น Failed to fetch ให้เช็กว่า deploy firebase.json (header CORS) แล้ว':''),'err'); }
   setTimeout(()=>b.classList.remove('spin'),8000);
 });
 let sessWatchTimer = null, sessChecking = false;
